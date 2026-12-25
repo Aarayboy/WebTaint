@@ -14,8 +14,8 @@ WebTaint 是一个 Python Web 应用的静态污点分析工具。它找出用�
 需要 Python 3.11 或更高版本。
 
 ```bash
-git clone https://github.com/Aarayboy/Web-.git webtaint
-cd webtaint
+git clone https://github.com/Aarayboy/WebTaint.git
+cd WebTaint
 python -m webtaint examples/demo_app
 ```
 
