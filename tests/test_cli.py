@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 VULNERABLE = "import os\nfrom flask import request\nos.system(request.args['x']){mark}\n"
 
 
-class CLITest(unittest.TestCase):
+class CLIFixture(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -29,6 +29,8 @@ class CLITest(unittest.TestCase):
             code = main(list(args))
         return code, out.getvalue(), err.getvalue()
 
+
+class CLITest(CLIFixture):
     def test_exit_codes(self):
         bad = self.write("bad.py", VULNERABLE.format(mark=""))
         good = self.write("good.py", "print(1)\n")

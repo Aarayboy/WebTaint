@@ -49,6 +49,65 @@ class SanitizerRule:
     when: Condition | None = None
 
 
+def _validate(data: dict, path: Path) -> None:
+    """在合并之前校验 TOML 结构，避免把字符串当成名字列表。"""
+    def require(ok: bool, field: str, expected: str) -> None:
+        if not ok:
+            raise RuleError(f"规则文件 {path} 的 {field} 应为{expected}")
+
+    def table(value, field: str) -> dict:
+        require(isinstance(value, dict), field, "表")
+        return value
+
+    def strings(value, field: str) -> None:
+        require(isinstance(value, list) and all(isinstance(v, str) for v in value),
+                field, "字符串数组")
+
+    def position(value) -> bool:
+        return type(value) is int and value >= 0  # TOML 布尔值不能用作参数位置
+
+    for name, kind in table(data.get("kinds", {}), "kinds").items():
+        table(kind, f"kinds.{name}")
+        for key in ("title", "cwe", "advice"):
+            if key != "advice" or key in kind:
+                require(isinstance(kind.get(key), str), f"kinds.{name}.{key}", "字符串")
+
+    for section, fields in (
+        ("sources", ("request_objects", "request_attributes", "names")),
+        ("misc", ("guards", "mutators", "noreturn", "safe_converters")),
+    ):
+        values = table(data.get(section, {}), section)
+        for key in fields:
+            strings(values.get(key, []), f"{section}.{key}")
+
+    for section in ("sinks", "sanitizers"):
+        entries = data.get(section, [])
+        require(isinstance(entries, list), section, "表数组")
+        for index, entry in enumerate(entries):
+            field = f"{section}[{index}]"
+            table(entry, field)
+            strings(entry.get("names"), f"{field}.names")
+            if section == "sinks":
+                require(isinstance(entry.get("kind"), str), f"{field}.kind", "字符串")
+                args = entry.get("args")
+                require(isinstance(args, list) and all(
+                    isinstance(a, str) or position(a) for a in args
+                ), f"{field}.args", "由非负整数或字符串组成的数组")
+                require(isinstance(entry.get("returns_taint", False), bool),
+                        f"{field}.returns_taint", "布尔值")
+            else:
+                strings(entry.get("kinds"), f"{field}.kinds")
+            for key in ("when", "unless"):
+                if key not in entry:
+                    continue
+                label = f"{field}.{key}"
+                cond = table(entry[key], label)
+                require(isinstance(cond.get("name"), str), f"{label}.name", "字符串")
+                strings(cond.get("values"), f"{label}.values")
+                if "pos" in cond:
+                    require(position(cond["pos"]), f"{label}.pos", "非负整数")
+
+
 def _matches(name: str, patterns: tuple[str, ...]) -> bool:
     return any(name == p or ("*" in p and fnmatchcase(name, p)) for p in patterns)
 
@@ -79,34 +138,32 @@ class Rules:
             data = tomllib.loads(path.read_text(encoding="utf-8"))
         except OSError as e:
             raise RuleError(f"无法读取规则文件 {path}：{e.strerror}") from e
-        except tomllib.TOMLDecodeError as e:
+        except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
             raise RuleError(f"规则文件 {path} 格式错误：{e}") from e
-        try:
-            for name, k in data.get("kinds", {}).items():
-                self.kinds[name] = Kind(name, k["title"], k["cwe"], k.get("advice", ""))
-            src = data.get("sources", {})
-            for obj in src.get("request_objects", []):
-                self.sources |= {f"{obj}.{a}" for a in src.get("request_attributes", [])}
-            self.sources |= set(src.get("names", []))
-            for s in data.get("sinks", []):
-                self._check_kinds([s["kind"]], path)
-                self.sinks.append(
-                    SinkRule(
-                        s["kind"], tuple(s["names"]), tuple(s["args"]),
-                        _condition(s.get("when")), _condition(s.get("unless")),
-                        s.get("returns_taint", False),
-                    )
+        _validate(data, path)
+        for name, k in data.get("kinds", {}).items():
+            self.kinds[name] = Kind(name, k["title"], k["cwe"], k.get("advice", ""))
+        src = data.get("sources", {})
+        for obj in src.get("request_objects", []):
+            self.sources |= {f"{obj}.{a}" for a in src.get("request_attributes", [])}
+        self.sources |= set(src.get("names", []))
+        for s in data.get("sinks", []):
+            self._check_kinds([s["kind"]], path)
+            self.sinks.append(
+                SinkRule(
+                    s["kind"], tuple(s["names"]), tuple(s["args"]),
+                    _condition(s.get("when")), _condition(s.get("unless")),
+                    s.get("returns_taint", False),
                 )
-            for s in data.get("sanitizers", []):
-                kinds = set(self.kinds) if "*" in s["kinds"] else set(s["kinds"])
-                self._check_kinds(kinds, path)
-                # "*" 要在匹配时展开，这样后加载的自定义类别也能被消除。
-                stored = frozenset({"*"}) if "*" in s["kinds"] else frozenset(kinds)
-                self.sanitizers.append(
-                    SanitizerRule(stored, tuple(s["names"]), _condition(s.get("when")))
-                )
-        except KeyError as e:
-            raise RuleError(f"规则文件 {path} 缺少字段 {e}") from e
+            )
+        for s in data.get("sanitizers", []):
+            kinds = set(self.kinds) if "*" in s["kinds"] else set(s["kinds"])
+            self._check_kinds(kinds, path)
+            # "*" 要在匹配时展开，这样后加载的自定义类别也能被消除。
+            stored = frozenset({"*"}) if "*" in s["kinds"] else frozenset(kinds)
+            self.sanitizers.append(
+                SanitizerRule(stored, tuple(s["names"]), _condition(s.get("when")))
+            )
         misc = data.get("misc", {})
         for key in ("guards", "mutators", "noreturn", "safe_converters"):
             getattr(self, key).update(misc.get(key, []))

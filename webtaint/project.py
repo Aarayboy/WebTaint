@@ -48,7 +48,7 @@ class Function:
 
     @property
     def display(self) -> str:
-        return self.qual.split(":", 1)[1]
+        return self.qual.rsplit(":", 1)[1]
 
     @property
     def has_self(self) -> bool:
@@ -70,7 +70,12 @@ class Function:
 
 
 class Module:
-    def __init__(self, name: str, file: str, source: str, is_package: bool):
+    def __init__(
+        self, name: str, file: str, source: str, is_package: bool, root: Path | None = None
+    ):
+        self.root = root
+        # 文件路径标识模块，导入名只用于查找。内存样例沿用短名称。
+        self.key = Path(file).resolve().as_posix() if root is not None else name
         self.name = name
         self.file = file
         self.lines = source.splitlines()
@@ -140,7 +145,8 @@ def is_constant_collection(node: ast.expr) -> bool:
 
 class Project:
     def __init__(self) -> None:
-        self.modules: dict[str, Module] = {}
+        self.modules: dict[Path, Module] = {}
+        self.by_name: dict[str, list[Module]] = {}
         self.functions: dict[str, Function] = {}
         self.skipped: list[tuple[str, str]] = []
 
@@ -149,7 +155,8 @@ class Project:
     @classmethod
     def from_paths(cls, paths: list[str], exclude: tuple[str, ...] = ()) -> Project:
         project = cls()
-        for raw in paths:
+        # 重叠输入按固定顺序去重，输出仍使用用户提供的路径。
+        for raw in sorted(paths):
             root = Path(raw)
             files = [root] if root.is_file() else sorted(_python_files(root, exclude))
             base = root.parent if root.is_file() else root
@@ -162,11 +169,15 @@ class Project:
     def from_source(cls, source: str, name: str = "app") -> Project:
         """直接分析一段代码，供测试使用。"""
         project = cls()
-        project.modules[name] = Module(name, f"{name}.py", source, False)
+        module = Module(name, f"{name}.py", source, False)
+        project.modules[Path(module.file).resolve()] = module
         project._index()
         return project
 
     def _load(self, file: Path, base: Path) -> None:
+        key = file.resolve()
+        if key in self.modules:
+            return
         parts = list(file.relative_to(base).with_suffix("").parts)
         is_package = parts[-1] == "__init__"
         if is_package:
@@ -174,15 +185,16 @@ class Project:
         name = ".".join(parts)
         try:
             source = file.read_text(encoding="utf-8-sig")
-            module = Module(name, file.as_posix(), source, is_package)
-        except (SyntaxError, UnicodeDecodeError, ValueError, RecursionError) as e:
+            module = Module(name, file.as_posix(), source, is_package, base.resolve())
+        except (OSError, SyntaxError, ValueError, RecursionError) as e:
             self.skipped.append((file.as_posix(), type(e).__name__))
             return
-        self.modules[name] = module
+        self.modules[key] = module
 
     def _index(self) -> None:
         for module in self.modules.values():
-            top = Function(f"{module.name}:<module>", module, None, module.tree.body)
+            self.by_name.setdefault(module.name, []).append(module)
+            top = Function(f"{module.key}:<module>", module, None, module.tree.body)
             self.functions[top.qual] = top
             self._collect(module, module.tree.body, "", None, None)
         for func in self.functions.values():
@@ -213,7 +225,7 @@ class Project:
                     self._collect(module, handler.body, prefix, cls, parent)
 
     def _make_function(self, module, node, prefix, cls, parent) -> Function:
-        qual = f"{module.name}:{prefix}{node.name}"
+        qual = f"{module.key}:{prefix}{node.name}"
         while qual in self.functions:  # 同名重复定义
             qual += "'"
         func = Function(qual, module, node, node.body, cls, parent)
@@ -270,20 +282,30 @@ class Project:
                 return f"{base}.{attr}" if base else None
         return None
 
-    def _find_module(self, name: str) -> Module | None:
-        if name in self.modules:
-            return self.modules[name]
-        # 扫描根目录可能不是导入根目录（如 src/ 布局），后缀唯一匹配时也接受。
-        hits = [m for n, m in self.modules.items() if n.endswith("." + name)]
-        return hits[0] if len(hits) == 1 else None
+    def _candidates(self, name: str, source: Module) -> list[Module]:
+        """同根优先。在同一范围内，精确模块名优先于 src 布局的后缀匹配。"""
+        exact = self.by_name.get(name, [])
+        local = [m for m in exact if m.root == source.root]
+        if local:
+            return local
+        suffix = [
+            m for n, modules in self.by_name.items() if n.endswith("." + name)
+            for m in modules
+        ]
+        return [m for m in suffix if m.root == source.root] or exact or suffix
 
-    def _lookup(self, dotted: str, depth: int = 0) -> Function | ClassInfo | None:
+    def _lookup(
+        self, dotted: str, source: Module, depth: int = 0
+    ) -> Function | ClassInfo | None:
         """按完整限定名查找项目内的函数、类或 ``类.方法``。"""
         parts = dotted.split(".")
         for cut in range(len(parts) - 1, 0, -1):
-            module = self._find_module(".".join(parts[:cut]))
-            if module is None:
+            candidates = self._candidates(".".join(parts[:cut]), source)
+            if not candidates:
                 continue
+            if len(candidates) > 1:
+                return None
+            module = candidates[0]
             head, rest = parts[cut], parts[cut + 1 :]
             if not rest and head in module.functions:
                 return module.functions[head]
@@ -293,7 +315,9 @@ class Project:
                     return cls
                 return self.find_method(cls, rest[0]) if len(rest) == 1 else None
             if head in module.aliases and depth < 5:  # 包的 __init__ 里转导出
-                return self._lookup(".".join([module.aliases[head], *rest]), depth + 1)
+                return self._lookup(
+                    ".".join([module.aliases[head], *rest]), module, depth + 1
+                )
             return None
         return None
 
@@ -313,13 +337,21 @@ class Project:
             return module.classes[name]
         head, _, rest = name.partition(".")
         if head in module.aliases:
-            hit = self._lookup(module.aliases[head] + ("." + rest if rest else ""))
+            hit = self._lookup(module.aliases[head] + ("." + rest if rest else ""), module)
             return hit if isinstance(hit, ClassInfo) else None
         return None
 
-    def _class_of(self, callee: ast.expr, func: Function) -> ClassInfo | None:
+    def _target(self, callee: ast.expr, func: Function) -> Function | ClassInfo | None:
         dotted = self.dotted_name(callee, func)
-        hit = self._lookup(dotted) if dotted and "." in dotted else None
+        if not dotted or "." not in dotted:
+            return None
+        # 同模块直接引用不需要通过可能有歧义的导入名反查。
+        if isinstance(callee, ast.Name) and dotted == f"{func.module.name}.{callee.id}":
+            return func.module.functions.get(callee.id) or func.module.classes.get(callee.id)
+        return self._lookup(dotted, func.module)
+
+    def _class_of(self, callee: ast.expr, func: Function) -> ClassInfo | None:
+        hit = self._target(callee, func)
         return hit if isinstance(hit, ClassInfo) else None
 
     def resolve_call(self, callee: ast.expr, func: Function) -> tuple[Function, int] | None:
@@ -338,10 +370,7 @@ class Project:
             if cls is not None:
                 method = self.find_method(cls, callee.attr)
                 return (method, 1 if method.has_self else 0) if method else None
-        dotted = self.dotted_name(callee, func)
-        if not dotted or "." not in dotted:
-            return None
-        hit = self._lookup(dotted)
+        hit = self._target(callee, func)
         if isinstance(hit, ClassInfo):
             init = self.find_method(hit, "__init__")
             return (init, 1) if init else None

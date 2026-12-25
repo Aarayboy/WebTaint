@@ -99,7 +99,8 @@ class Reporter:
         current = origin
         while current is not None:
             source_via = result.origins.get((current, fact)) if current == origin else None
-            through = result.passes.get((current, fact)) if current != origin else None
+            # 来源与传参可在同一语句上，仍须展开经过的被调函数。
+            through = result.passes.get((current, fact))
             if source_via is not None:  # 来源在被调函数里
                 steps += self._inside_return(source_via, depth + 1)
             steps.append(self._step(qual, current))
@@ -109,17 +110,27 @@ class Reporter:
             current = previous[current]
         return steps
 
+    def _omission(self, via: Via) -> list[Step]:
+        # 指向首个未展开的函数定义，文本和 JSON 共用同一条提示。
+        func = self.engine.project.functions[via.callee]
+        line = func.node.lineno if func.node else 1
+        return [Step(func.module.file, line, f"调用超过 {MAX_CALL_DEPTH} 层，已省略")]
+
     def _inside_return(self, via: Via, depth: int) -> list[Step]:
         """被调函数内部，从形参或来源到返回语句的路径。"""
+        if depth > MAX_CALL_DEPTH:
+            return self._omission(via)
         nodes = self.engine.results[via.callee].returns.get(via.fact)
-        if not nodes or depth > MAX_CALL_DEPTH:
+        if not nodes:
             return []
         return min((self._trace(via.callee, n, via.fact, depth) for n in sorted(nodes)), key=len)
 
     def _inside_sink(self, via: Via, site: SinkSite, depth: int) -> list[Step]:
         """被调函数内部，从形参到危险操作的路径。"""
+        if depth > MAX_CALL_DEPTH:
+            return self._omission(via)
         hit = self.engine.results[via.callee].hits.get((via.fact, site))
-        if hit is None or depth > MAX_CALL_DEPTH:
+        if hit is None:
             return []
         node, deeper = hit
         steps = self._trace(via.callee, node, via.fact, depth, deeper)
@@ -156,6 +167,8 @@ def to_text(findings: list[Finding], stats: dict) -> str:
         names = "、".join(f"{file}（{why}）" for file, why in stats["skipped"][:5])
         more = " 等" if len(stats["skipped"]) > 5 else ""
         out.append(f"跳过 {len(stats['skipped'])} 个无法解析的文件：{names}{more}")
+    for file, name, reason in stats.get("skipped_functions", []):
+        out.append(f"跳过函数 {file}::{name}（{reason}）")
     return "\n".join(out)
 
 

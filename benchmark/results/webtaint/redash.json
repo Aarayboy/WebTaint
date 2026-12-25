@@ -1,0 +1,72 @@
+{
+  "findings": [
+    {
+      "advice": "使用参数化查询，不要拼接 SQL 字符串",
+      "cwe": "CWE-89",
+      "file": "redash/redash/utils/query_order.py",
+      "kind": "sqli",
+      "line": 41,
+      "other_sources": [],
+      "sink": "sa.text",
+      "source": {
+        "desc": "request.args",
+        "file": "redash/redash/handlers/base.py",
+        "line": 127
+      },
+      "title": "SQL 注入",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "redash/redash/handlers/base.py",
+          "line": 127
+        },
+        {
+          "code": "[redacted]",
+          "file": "redash/redash/handlers/base.py",
+          "line": 135
+        },
+        {
+          "code": "[redacted]",
+          "file": "redash/redash/handlers/base.py",
+          "line": 140
+        },
+        {
+          "code": "[redacted]",
+          "file": "redash/redash/utils/query_order.py",
+          "line": 56
+        },
+        {
+          "code": "[redacted]",
+          "file": "redash/redash/utils/query_order.py",
+          "line": 65
+        },
+        {
+          "code": "[redacted]",
+          "file": "redash/redash/utils/query_order.py",
+          "line": 74
+        },
+        {
+          "code": "[redacted]",
+          "file": "redash/redash/utils/query_order.py",
+          "line": 75
+        },
+        {
+          "code": "[redacted]",
+          "file": "redash/redash/utils/query_order.py",
+          "line": 39
+        },
+        {
+          "code": "[redacted]",
+          "file": "redash/redash/utils/query_order.py",
+          "line": 41
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "files": 200,
+    "functions": 1548,
+    "seconds": 1.809,
+    "skipped": []
+  }
+}

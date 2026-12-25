@@ -1,0 +1,52 @@
+{
+  "findings": [
+    {
+      "advice": "使用参数化查询，不要拼接 SQL 字符串",
+      "cwe": "CWE-89",
+      "file": "dvpwa/sqli/dao/student.py",
+      "kind": "sqli",
+      "line": 45,
+      "other_sources": [],
+      "sink": "cur.execute",
+      "source": {
+        "desc": "request.post",
+        "file": "dvpwa/sqli/views.py",
+        "line": 55
+      },
+      "title": "SQL 注入",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "dvpwa/sqli/views.py",
+          "line": 55
+        },
+        {
+          "code": "[redacted]",
+          "file": "dvpwa/sqli/views.py",
+          "line": 57
+        },
+        {
+          "code": "[redacted]",
+          "file": "dvpwa/sqli/dao/student.py",
+          "line": 41
+        },
+        {
+          "code": "[redacted]",
+          "file": "dvpwa/sqli/dao/student.py",
+          "line": 42
+        },
+        {
+          "code": "[redacted]",
+          "file": "dvpwa/sqli/dao/student.py",
+          "line": 45
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "files": 21,
+    "functions": 47,
+    "seconds": 0.087,
+    "skipped": []
+  }
+}

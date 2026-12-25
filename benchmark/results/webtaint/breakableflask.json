@@ -1,0 +1,332 @@
+{
+  "findings": [
+    {
+      "advice": "用参数列表调用 subprocess 并去掉 shell=True，或用 shlex.quote 转义",
+      "cwe": "CWE-78",
+      "file": "breakableflask/main.py",
+      "kind": "cmdi",
+      "line": 172,
+      "other_sources": [],
+      "sink": "popen",
+      "source": {
+        "desc": "request.form",
+        "file": "breakableflask/main.py",
+        "line": 357
+      },
+      "title": "命令注入",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 357
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 358
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 171
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 172
+        }
+      ]
+    },
+    {
+      "advice": "改用 JSON；YAML 使用 yaml.safe_load",
+      "cwe": "CWE-502",
+      "file": "breakableflask/main.py",
+      "kind": "deser",
+      "line": 329,
+      "other_sources": [],
+      "sink": "pickle.loads",
+      "source": {
+        "desc": "request.cookies",
+        "file": "breakableflask/main.py",
+        "line": 329
+      },
+      "title": "不安全的反序列化",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 329
+        }
+      ]
+    },
+    {
+      "advice": "用模板渲染页面，或用 markupsafe.escape 转义",
+      "cwe": "CWE-79",
+      "file": "breakableflask/main.py",
+      "kind": "xss",
+      "line": 348,
+      "other_sources": [
+        {
+          "desc": "request.cookies",
+          "file": "breakableflask/main.py",
+          "line": 329
+        }
+      ],
+      "sink": "视图返回 HTML",
+      "source": {
+        "desc": "request.form",
+        "file": "breakableflask/main.py",
+        "line": 326
+      },
+      "title": "跨站脚本",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 326
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 332
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 343
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 348
+        }
+      ]
+    },
+    {
+      "advice": "不要执行用户输入；模板内容保持固定，用户数据作为模板变量传入",
+      "cwe": "CWE-94",
+      "file": "breakableflask/main.py",
+      "kind": "code",
+      "line": 379,
+      "other_sources": [],
+      "sink": "eval",
+      "source": {
+        "desc": "request.form",
+        "file": "breakableflask/main.py",
+        "line": 376
+      },
+      "title": "代码或模板注入",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 376
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 377
+        }
+      ]
+    },
+    {
+      "advice": "用模板渲染页面，或用 markupsafe.escape 转义",
+      "cwe": "CWE-79",
+      "file": "breakableflask/main.py",
+      "kind": "xss",
+      "line": 438,
+      "other_sources": [],
+      "sink": "视图返回 HTML",
+      "source": {
+        "desc": "request.args",
+        "file": "breakableflask/main.py",
+        "line": 422
+      },
+      "title": "跨站脚本",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 422
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 430
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 431
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 163
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 165
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 167
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 168
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 140
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 148
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 438
+        }
+      ]
+    },
+    {
+      "advice": "不要执行用户输入；模板内容保持固定，用户数据作为模板变量传入",
+      "cwe": "CWE-94",
+      "file": "breakableflask/main.py",
+      "kind": "code",
+      "line": 468,
+      "other_sources": [],
+      "sink": "render_template_string",
+      "source": {
+        "desc": "request.form",
+        "file": "breakableflask/main.py",
+        "line": 454
+      },
+      "title": "代码或模板注入",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 454
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 456
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 468
+        }
+      ]
+    },
+    {
+      "advice": "使用参数化查询，不要拼接 SQL 字符串",
+      "cwe": "CWE-89",
+      "file": "breakableflask/main.py",
+      "kind": "sqli",
+      "line": 484,
+      "other_sources": [],
+      "sink": "cursor.execute",
+      "source": {
+        "desc": "request.args",
+        "file": "breakableflask/main.py",
+        "line": 476
+      },
+      "title": "SQL 注入",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 476
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 481
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 484
+        }
+      ]
+    },
+    {
+      "advice": "用模板渲染页面，或用 markupsafe.escape 转义",
+      "cwe": "CWE-79",
+      "file": "breakableflask/main.py",
+      "kind": "xss",
+      "line": 524,
+      "other_sources": [],
+      "sink": "视图返回 HTML",
+      "source": {
+        "desc": "request.cookies",
+        "file": "breakableflask/main.py",
+        "line": 515
+      },
+      "title": "跨站脚本",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 515
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 516
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 267
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 273
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 211
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 213
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 519
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 523
+        },
+        {
+          "code": "[redacted]",
+          "file": "breakableflask/main.py",
+          "line": 524
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "files": 1,
+    "functions": 30,
+    "seconds": 0.103,
+    "skipped": []
+  }
+}

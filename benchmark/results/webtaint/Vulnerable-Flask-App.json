@@ -1,0 +1,111 @@
+{
+  "findings": [
+    {
+      "advice": "不要执行用户输入；模板内容保持固定，用户数据作为模板变量传入",
+      "cwe": "CWE-94",
+      "file": "Vulnerable-Flask-App/app/app.py",
+      "kind": "code",
+      "line": 114,
+      "other_sources": [],
+      "sink": "render_template_string",
+      "source": {
+        "desc": "request.url",
+        "file": "Vulnerable-Flask-App/app/app.py",
+        "line": 112
+      },
+      "title": "代码或模板注入",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "Vulnerable-Flask-App/app/app.py",
+          "line": 103
+        },
+        {
+          "code": "[redacted]",
+          "file": "Vulnerable-Flask-App/app/app.py",
+          "line": 114
+        }
+      ]
+    },
+    {
+      "advice": "用模板渲染页面，或用 markupsafe.escape 转义",
+      "cwe": "CWE-79",
+      "file": "Vulnerable-Flask-App/app/app.py",
+      "kind": "xss",
+      "line": 190,
+      "other_sources": [],
+      "sink": "视图返回 HTML",
+      "source": {
+        "desc": "request.json",
+        "file": "Vulnerable-Flask-App/app/app.py",
+        "line": 178
+      },
+      "title": "跨站脚本",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "Vulnerable-Flask-App/app/app.py",
+          "line": 178
+        },
+        {
+          "code": "[redacted]",
+          "file": "Vulnerable-Flask-App/app/app.py",
+          "line": 180
+        },
+        {
+          "code": "[redacted]",
+          "file": "Vulnerable-Flask-App/app/app.py",
+          "line": 185
+        },
+        {
+          "code": "[redacted]",
+          "file": "Vulnerable-Flask-App/app/app.py",
+          "line": 190
+        }
+      ]
+    },
+    {
+      "advice": "使用参数化查询，不要拼接 SQL 字符串",
+      "cwe": "CWE-89",
+      "file": "Vulnerable-Flask-App/app/app.py",
+      "kind": "sqli",
+      "line": 265,
+      "other_sources": [],
+      "sink": "db.engine.execute",
+      "source": {
+        "desc": "request.json",
+        "file": "Vulnerable-Flask-App/app/app.py",
+        "line": 255
+      },
+      "title": "SQL 注入",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "Vulnerable-Flask-App/app/app.py",
+          "line": 255
+        },
+        {
+          "code": "[redacted]",
+          "file": "Vulnerable-Flask-App/app/app.py",
+          "line": 259
+        },
+        {
+          "code": "[redacted]",
+          "file": "Vulnerable-Flask-App/app/app.py",
+          "line": 261
+        },
+        {
+          "code": "[redacted]",
+          "file": "Vulnerable-Flask-App/app/app.py",
+          "line": 265
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "files": 2,
+    "functions": 19,
+    "seconds": 0.023,
+    "skipped": []
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "findings": [],
+  "stats": {
+    "files": 35,
+    "functions": 422,
+    "seconds": 0.286,
+    "skipped": []
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "findings": [
+    {
+      "advice": "用参数列表调用 subprocess 并去掉 shell=True，或用 shlex.quote 转义",
+      "cwe": "CWE-78",
+      "file": "django.nV/taskManager/misc.py",
+      "kind": "cmdi",
+      "line": 33,
+      "other_sources": [
+        {
+          "desc": "request.FILES",
+          "file": "django.nV/taskManager/views.py",
+          "line": 730
+        },
+        {
+          "desc": "request.POST",
+          "file": "django.nV/taskManager/views.py",
+          "line": 178
+        },
+        {
+          "desc": "request.POST",
+          "file": "django.nV/taskManager/views.py",
+          "line": 719
+        }
+      ],
+      "sink": "os.system",
+      "source": {
+        "desc": "request.FILES",
+        "file": "django.nV/taskManager/views.py",
+        "line": 179
+      },
+      "title": "命令注入",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "django.nV/taskManager/views.py",
+          "line": 179
+        },
+        {
+          "code": "[redacted]",
+          "file": "django.nV/taskManager/misc.py",
+          "line": 24
+        },
+        {
+          "code": "[redacted]",
+          "file": "django.nV/taskManager/misc.py",
+          "line": 33
+        }
+      ]
+    },
+    {
+      "advice": "使用参数化查询，不要拼接 SQL 字符串",
+      "cwe": "CWE-89",
+      "file": "django.nV/taskManager/views.py",
+      "kind": "sqli",
+      "line": 183,
+      "other_sources": [],
+      "sink": "curs.execute",
+      "source": {
+        "desc": "request.POST",
+        "file": "django.nV/taskManager/views.py",
+        "line": 178
+      },
+      "title": "SQL 注入",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "django.nV/taskManager/views.py",
+          "line": 178
+        },
+        {
+          "code": "[redacted]",
+          "file": "django.nV/taskManager/views.py",
+          "line": 183
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "files": 50,
+    "functions": 49,
+    "seconds": 0.099,
+    "skipped": []
+  }
+}

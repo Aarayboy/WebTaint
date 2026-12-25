@@ -1,0 +1,52 @@
+{
+  "findings": [
+    {
+      "advice": "使用参数化查询，不要拼接 SQL 字符串",
+      "cwe": "CWE-89",
+      "file": "flaskbb/flaskbb/user/views.py",
+      "kind": "sqli",
+      "line": 297,
+      "other_sources": [],
+      "sink": "db.session.execute",
+      "source": {
+        "desc": "request.args",
+        "file": "flaskbb/flaskbb/user/views.py",
+        "line": 273
+      },
+      "title": "SQL 注入",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "flaskbb/flaskbb/user/views.py",
+          "line": 273
+        },
+        {
+          "code": "[redacted]",
+          "file": "flaskbb/flaskbb/user/views.py",
+          "line": 277
+        },
+        {
+          "code": "[redacted]",
+          "file": "flaskbb/flaskbb/utils/helpers.py",
+          "line": 72
+        },
+        {
+          "code": "[redacted]",
+          "file": "flaskbb/flaskbb/utils/helpers.py",
+          "line": 76
+        },
+        {
+          "code": "[redacted]",
+          "file": "flaskbb/flaskbb/user/views.py",
+          "line": 290
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "files": 152,
+    "functions": 1217,
+    "seconds": 1.055,
+    "skipped": []
+  }
+}

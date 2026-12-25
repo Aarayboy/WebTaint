@@ -1,6 +1,6 @@
 # WebTaint
 
-WebTaint 是一个 Python Web 应用的静态污点分析工具。它找出用户输入未经处理就流入危险函数的地方，并给出完整的传播路径。
+WebTaint 是一个 Python Web 应用的静态污点分析工具。它找出用户输入未经处理就流入危险函数的地方，并展示一条代表性的传播路径。
 
 - 支持 Flask、Django，以及 aiohttp 的部分接口
 - 检测六类漏洞：SQL 注入、命令注入、代码或模板注入、路径穿越、跨站脚本、不安全的反序列化
@@ -11,15 +11,17 @@ WebTaint 是一个 Python Web 应用的静态污点分析工具。它找出用�
 
 ## 快速开始
 
-需要 Python 3.11 或更高版本。
+需要 Python 3.11 或更高版本。以下命令适用于 Linux 和 WSL。运行工具本身无需安装第三方包，虚拟环境用于隔离可选依赖。
 
 ```bash
 git clone https://github.com/Aarayboy/WebTaint.git
 cd WebTaint
-python -m webtaint examples/demo_app
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m webtaint examples/demo_app
 ```
 
-输出（节选）：
+示例预期发现 2 个问题并返回退出码 1。若 Ubuntu 上创建虚拟环境时提示缺少 venv，请先安装对应版本的 `python3-venv`。输出节选如下。
 
 ```text
 [SQL 注入] examples/demo_app/db.py:10  connect().execute  (CWE-89)
@@ -38,19 +40,23 @@ python -m webtaint examples/demo_app
 ## 使用方法
 
 ```bash
-python -m webtaint 路径 [路径 ...]              # 分析文件或目录
-python -m webtaint 路径 --format json           # 输出 JSON
-python -m webtaint 路径 --exclude tests         # 跳过指定名字的目录或文件
-python -m webtaint 路径 --rules my_rules.toml   # 追加自定义规则
+python3 -m webtaint 路径 [路径 ...]              # 分析文件或目录
+python3 -m webtaint 路径 --format json           # 输出 JSON
+python3 -m webtaint 路径 --exclude tests         # 跳过指定名字的目录或文件
+python3 -m webtaint 路径 --rules my_rules.toml   # 追加自定义规则
 ```
 
-也可以先运行 `pip install -e .`，之后直接使用 `webtaint` 命令。
+也可以在虚拟环境中运行 `python3 -m pip install -e .`，之后直接使用 `webtaint` 命令。
 
 | 退出码 | 含义 |
 |---|---|
-| 0 | 没有发现问题 |
+| 0 | 至少分析了一个文件，在已分析部分未发现问题 |
 | 1 | 发现问题，可以用来让持续集成失败 |
-| 2 | 参数或规则文件有误 |
+| 2 | 参数或规则文件有误，或没有成功分析任何文件（含空目录） |
+
+多个输入根目录中的同名文件分别分析，同一文件按绝对路径去重。导入优先在当前根目录查找，有歧义时放弃解析该目标。
+
+单个文件解析失败或单个函数超出递归限制时，工具继续分析其余内容。自动化检查可读取 JSON 的 `stats.skipped` 和 `stats.skipped_functions` 判断结果是否完整。发现多个来源时只展开一条代表路径，跨函数调用最多展开 8 层。文本和 JSON 都会在截断位置注明“调用超过 8 层，已省略”。
 
 确认某条报告是误报后，在危险函数所在行末尾加上注释 `# webtaint: ignore` 即可忽略。
 
@@ -75,12 +81,14 @@ args = [0, "url"]
 ## 测试与实验
 
 ```bash
-python -m unittest                      # 单元测试
-python benchmark/run.py --no-bandit     # 53 个基准用例
-pip install bandit==1.9.4
-python benchmark/run.py                 # 加上与 Bandit 的对比
-python benchmark/real.py                # 12 个真实开源项目，首次运行会下载源码
+python3 -m unittest                       # 单元测试
+python3 benchmark/run.py --no-bandit      # 53 个自建用例与消融实验
+python3 -m pip install bandit==1.9.4
+python3 benchmark/run.py                  # 包含 50 个共同范围用例的对照表
+python3 -m benchmark.verify_results       # 离线核对归档和判定表
 ```
+
+真实项目部分使用 [12 个项目的脱敏归档](benchmark/results/README.md)。归档来自提交 `7f47b58` 的补跑，包含 AI 初判和 27 条未判定记录。离线校验无需下载第三方项目。
 
 ## 目录结构
 
@@ -97,6 +105,7 @@ webtaint/              工具源码
   cli.py               命令行
 tests/                 单元测试
 benchmark/             基准用例和实验脚本
+  results/             脱敏输出、判定表和数据来源
 examples/              演示程序和自定义规则示例
 REPORT.md              项目报告
 ```

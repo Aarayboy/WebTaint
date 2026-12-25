@@ -1,0 +1,91 @@
+{
+  "findings": [
+    {
+      "advice": "用 secure_filename 或 send_from_directory 处理文件名",
+      "cwe": "CWE-22",
+      "file": "lets-be-bad-guys/badguys/vulnerable/views.py",
+      "kind": "path",
+      "line": 42,
+      "other_sources": [],
+      "sink": "open",
+      "source": {
+        "desc": "request.GET",
+        "file": "lets-be-bad-guys/badguys/vulnerable/views.py",
+        "line": 39
+      },
+      "title": "路径穿越",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "lets-be-bad-guys/badguys/vulnerable/views.py",
+          "line": 39
+        },
+        {
+          "code": "[redacted]",
+          "file": "lets-be-bad-guys/badguys/vulnerable/views.py",
+          "line": 42
+        }
+      ]
+    },
+    {
+      "advice": "不要执行用户输入；模板内容保持固定，用户数据作为模板变量传入",
+      "cwe": "CWE-94",
+      "file": "lets-be-bad-guys/badguys/vulnerable/views.py",
+      "kind": "code",
+      "line": 72,
+      "other_sources": [],
+      "sink": "exec",
+      "source": {
+        "desc": "request.POST",
+        "file": "lets-be-bad-guys/badguys/vulnerable/views.py",
+        "line": 68
+      },
+      "title": "代码或模板注入",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "lets-be-bad-guys/badguys/vulnerable/views.py",
+          "line": 68
+        },
+        {
+          "code": "[redacted]",
+          "file": "lets-be-bad-guys/badguys/vulnerable/views.py",
+          "line": 72
+        }
+      ]
+    },
+    {
+      "advice": "不要执行用户输入；模板内容保持固定，用户数据作为模板变量传入",
+      "cwe": "CWE-94",
+      "file": "lets-be-bad-guys/badguys/vulnerable/views.py",
+      "kind": "code",
+      "line": 76,
+      "other_sources": [],
+      "sink": "exec",
+      "source": {
+        "desc": "request.POST",
+        "file": "lets-be-bad-guys/badguys/vulnerable/views.py",
+        "line": 68
+      },
+      "title": "代码或模板注入",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "lets-be-bad-guys/badguys/vulnerable/views.py",
+          "line": 68
+        },
+        {
+          "code": "[redacted]",
+          "file": "lets-be-bad-guys/badguys/vulnerable/views.py",
+          "line": 76
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "files": 9,
+    "functions": 18,
+    "seconds": 0.025,
+    "skipped": []
+  }
+}

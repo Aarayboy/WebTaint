@@ -81,6 +81,7 @@ class Engine:
         self.results: dict[str, FunctionResult] = {}
         self.callers: dict[str, set[str]] = {q: set() for q in project.functions}
         self.cfgs: dict[str, CFG] = {}
+        self.skipped: dict[str, str] = {}
 
     def run(self) -> None:
         work = deque(self.project.functions)
@@ -88,7 +89,15 @@ class Engine:
         while work:
             qual = work.popleft()
             queued.discard(qual)
-            result = FunctionAnalyzer(self.project.functions[qual], self).run()
+            if qual in self.skipped:
+                continue
+            func = self.project.functions[qual]
+            try:
+                result = FunctionAnalyzer(func, self).run()
+            except RecursionError:
+                # 放弃本次函数的部分结果。空摘要仍走正常更新，通知依赖它的调用者。
+                self.skipped[qual] = "RecursionError"
+                result = FunctionResult()
             self.results[qual] = result
             summary = result.summary()
             if summary != self.summaries[qual]:

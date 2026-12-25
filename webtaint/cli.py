@@ -26,9 +26,15 @@ def analyze(
     engine = Engine(project, rules or Rules.load(), options)
     engine.run()
     findings = Reporter(engine).findings()
+    completed = [f for q, f in project.functions.items() if q not in engine.skipped]
+    skipped_functions = [
+        (project.functions[q].module.file, project.functions[q].display, reason)
+        for q, reason in engine.skipped.items()
+    ]
     stats = {
-        "files": len(project.modules),
-        "functions": sum(f.node is not None for f in project.functions.values()),
+        "files": len({f.module for f in completed}),
+        "functions": sum(f.node is not None for f in completed),
+        "skipped_functions": skipped_functions,
         "seconds": round(time.perf_counter() - start, 3),
         "skipped": project.skipped,
     }
@@ -62,4 +68,11 @@ def main(argv: list[str] | None = None) -> int:
     options = Options(summaries=not args.no_summary, guards=not args.no_guard)
     findings, stats = analyze(args.paths, rules, options, tuple(args.exclude))
     print((to_json if args.format == "json" else to_text)(findings, stats))
+    if not stats["files"]:
+        if stats["skipped"] or stats["skipped_functions"]:
+            reason = "所有输入均无法解析或分析"
+        else:
+            reason = "目录为空、没有 Python 文件或文件已被排除"
+        print(f"错误：没有成功分析任何文件（{reason}）", file=sys.stderr)
+        return 2
     return 1 if findings else 0

@@ -1,0 +1,230 @@
+{
+  "findings": [
+    {
+      "advice": "改用 JSON；YAML 使用 yaml.safe_load",
+      "cwe": "CWE-502",
+      "file": "pygoat/dockerized_labs/a9_uckv_lab/app.py",
+      "kind": "deser",
+      "line": 62,
+      "other_sources": [],
+      "sink": "yaml.load",
+      "source": {
+        "desc": "request.files",
+        "file": "pygoat/dockerized_labs/a9_uckv_lab/app.py",
+        "line": 54
+      },
+      "title": "不安全的反序列化",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/a9_uckv_lab/app.py",
+          "line": 54
+        },
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/a9_uckv_lab/app.py",
+          "line": 62
+        }
+      ]
+    },
+    {
+      "advice": "用参数列表调用 subprocess 并去掉 shell=True，或用 shlex.quote 转义",
+      "cwe": "CWE-78",
+      "file": "pygoat/dockerized_labs/command_injection_lab/app.py",
+      "kind": "cmdi",
+      "line": 29,
+      "other_sources": [],
+      "sink": "subprocess.Popen",
+      "source": {
+        "desc": "request.form",
+        "file": "pygoat/dockerized_labs/command_injection_lab/app.py",
+        "line": 19
+      },
+      "title": "命令注入",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/command_injection_lab/app.py",
+          "line": 19
+        },
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/command_injection_lab/app.py",
+          "line": 23
+        },
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/command_injection_lab/app.py",
+          "line": 29
+        }
+      ]
+    },
+    {
+      "advice": "不要执行用户输入；模板内容保持固定，用户数据作为模板变量传入",
+      "cwe": "CWE-94",
+      "file": "pygoat/dockerized_labs/command_injection_lab/app.py",
+      "kind": "code",
+      "line": 49,
+      "other_sources": [],
+      "sink": "eval",
+      "source": {
+        "desc": "request.form",
+        "file": "pygoat/dockerized_labs/command_injection_lab/app.py",
+        "line": 48
+      },
+      "title": "代码或模板注入",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/command_injection_lab/app.py",
+          "line": 48
+        },
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/command_injection_lab/app.py",
+          "line": 49
+        }
+      ]
+    },
+    {
+      "advice": "改用 JSON；YAML 使用 yaml.safe_load",
+      "cwe": "CWE-502",
+      "file": "pygoat/dockerized_labs/insec_des_lab/main.py",
+      "kind": "deser",
+      "line": 40,
+      "other_sources": [],
+      "sink": "pickle.loads",
+      "source": {
+        "desc": "request.form",
+        "file": "pygoat/dockerized_labs/insec_des_lab/main.py",
+        "line": 37
+      },
+      "title": "不安全的反序列化",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/insec_des_lab/main.py",
+          "line": 37
+        },
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/insec_des_lab/main.py",
+          "line": 38
+        },
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/insec_des_lab/main.py",
+          "line": 40
+        }
+      ]
+    },
+    {
+      "advice": "改用 JSON；YAML 使用 yaml.safe_load",
+      "cwe": "CWE-502",
+      "file": "pygoat/dockerized_labs/software_integrity_lab/app.py",
+      "kind": "deser",
+      "line": 44,
+      "other_sources": [],
+      "sink": "pickle.loads",
+      "source": {
+        "desc": "request.cookies",
+        "file": "pygoat/dockerized_labs/software_integrity_lab/app.py",
+        "line": 33
+      },
+      "title": "不安全的反序列化",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/software_integrity_lab/app.py",
+          "line": 33
+        },
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/software_integrity_lab/app.py",
+          "line": 43
+        },
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/software_integrity_lab/app.py",
+          "line": 44
+        }
+      ]
+    },
+    {
+      "advice": "使用参数化查询，不要拼接 SQL 字符串",
+      "cwe": "CWE-89",
+      "file": "pygoat/dockerized_labs/sql_injection_lab/app.py",
+      "kind": "sqli",
+      "line": 57,
+      "other_sources": [
+        {
+          "desc": "request.form",
+          "file": "pygoat/dockerized_labs/sql_injection_lab/app.py",
+          "line": 47
+        }
+      ],
+      "sink": "c.execute",
+      "source": {
+        "desc": "request.form",
+        "file": "pygoat/dockerized_labs/sql_injection_lab/app.py",
+        "line": 46
+      },
+      "title": "SQL 注入",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/sql_injection_lab/app.py",
+          "line": 46
+        },
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/sql_injection_lab/app.py",
+          "line": 50
+        },
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/sql_injection_lab/app.py",
+          "line": 57
+        }
+      ]
+    },
+    {
+      "advice": "用 secure_filename 或 send_from_directory 处理文件名",
+      "cwe": "CWE-22",
+      "file": "pygoat/dockerized_labs/ssrf_lab/app.py",
+      "kind": "path",
+      "line": 22,
+      "other_sources": [],
+      "sink": "open",
+      "source": {
+        "desc": "request.form",
+        "file": "pygoat/dockerized_labs/ssrf_lab/app.py",
+        "line": 18
+      },
+      "title": "路径穿越",
+      "trace": [
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/ssrf_lab/app.py",
+          "line": 18
+        },
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/ssrf_lab/app.py",
+          "line": 21
+        },
+        {
+          "code": "[redacted]",
+          "file": "pygoat/dockerized_labs/ssrf_lab/app.py",
+          "line": 22
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "files": 116,
+    "functions": 360,
+    "seconds": 0.306,
+    "skipped": []
+  }
+}
