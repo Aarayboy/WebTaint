@@ -46,7 +46,8 @@
   "stats": {
     "files": 152,
     "functions": 1217,
-    "seconds": 1.055,
-    "skipped": []
+    "seconds": 0.955,
+    "skipped": [],
+    "skipped_functions": []
   }
 }

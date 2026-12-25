@@ -3,7 +3,8 @@
   "stats": {
     "files": 35,
     "functions": 422,
-    "seconds": 0.286,
-    "skipped": []
+    "seconds": 0.293,
+    "skipped": [],
+    "skipped_functions": []
   }
 }

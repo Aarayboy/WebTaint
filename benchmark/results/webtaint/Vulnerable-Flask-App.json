@@ -105,7 +105,8 @@
   "stats": {
     "files": 2,
     "functions": 19,
-    "seconds": 0.023,
-    "skipped": []
+    "seconds": 0.027,
+    "skipped": [],
+    "skipped_functions": []
   }
 }

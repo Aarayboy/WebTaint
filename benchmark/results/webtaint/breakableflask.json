@@ -326,7 +326,8 @@
   "stats": {
     "files": 1,
     "functions": 30,
-    "seconds": 0.103,
-    "skipped": []
+    "seconds": 0.04,
+    "skipped": [],
+    "skipped_functions": []
   }
 }

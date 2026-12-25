@@ -224,7 +224,8 @@
   "stats": {
     "files": 116,
     "functions": 360,
-    "seconds": 0.306,
-    "skipped": []
+    "seconds": 0.364,
+    "skipped": [],
+    "skipped_functions": []
   }
 }

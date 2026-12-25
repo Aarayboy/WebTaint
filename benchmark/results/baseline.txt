@@ -1,0 +1,30 @@
+共 53 个用例：29 个有漏洞，24 个安全
+
+| 工具 | 正确报警 | 误报 | 漏报 | 精确率 | 召回率 |
+|---|---|---|---|---|---|
+| WebTaint | 26 | 1 | 3 | 96% | 90% |
+| WebTaint，关闭函数摘要 | 23 | 2 | 6 | 92% | 79% |
+| WebTaint，关闭条件细化 | 26 | 3 | 3 | 90% | 90% |
+| Bandit | 24 | 14 | 5 | 63% | 83% |
+
+共同范围（去掉 path_，按文件和类别计分）
+| 工具 | 正确报警 | 误报 | 漏报 | 精确率 | 召回率 |
+|---|---|---|---|---|---|
+| WebTaint | 24 | 1 | 3 | 96.0% | 88.9% |
+| Bandit | 24 | 14 | 3 | 63.2% | 88.9% |
+
+WebTaint
+  漏报：limit_alias_bad、limit_closure_bad、limit_field_bad
+  误报：limit_regex_ok
+
+WebTaint，关闭函数摘要
+  漏报：inter_method_bad、inter_sink_bad、inter_source_bad、limit_alias_bad、limit_closure_bad、limit_field_bad
+  误报：inter_sanitizer_ok、limit_regex_ok
+
+WebTaint，关闭条件细化
+  漏报：limit_alias_bad、limit_closure_bad、limit_field_bad
+  误报：guard_allowlist_ok、guard_isdigit_ok、limit_regex_ok
+
+Bandit
+  漏报：code_ssti_bad、path_open_bad、path_upload_bad、xss_return_bad、xss_route_param_bad
+  误报：cmdi_constant_ok、cmdi_quote_ok、code_eval_constant_ok、deser_local_file_ok、flow_dict_other_key_ok、flow_overwrite_ok、guard_allowlist_ok、guard_isdigit_ok、inter_context_ok、inter_other_param_ok、inter_sanitizer_ok、limit_regex_ok、sqli_constant_ok、sqli_int_ok

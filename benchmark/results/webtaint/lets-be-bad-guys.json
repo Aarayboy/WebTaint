@@ -85,7 +85,8 @@
   "stats": {
     "files": 9,
     "functions": 18,
-    "seconds": 0.025,
-    "skipped": []
+    "seconds": 0.027,
+    "skipped": [],
+    "skipped_functions": []
   }
 }

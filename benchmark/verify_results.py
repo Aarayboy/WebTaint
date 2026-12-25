@@ -21,7 +21,8 @@ def verify(root: Path = ROOT) -> dict:
             name = repo.split("/")[-1]
             web = json.loads((root / "webtaint" / f"{name}.json").read_text(encoding="utf-8"))
             bandit = json.loads((root / "bandit" / f"{name}.json").read_text(encoding="utf-8"))
-            if web["stats"]["skipped"] or bandit["errors"]:
+            stats = web["stats"]
+            if stats["skipped"] or stats["skipped_functions"] or bandit["errors"]:
                 raise ValueError(f"{repo} 存在未处理的跳过项或错误")
             counts[repo] = {"WebTaint": Counter(), "Bandit": Counter()}
             for item in web["findings"]:

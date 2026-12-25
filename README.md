@@ -88,9 +88,9 @@ python3 benchmark/run.py                  # 包含 50 个共同范围用例的�
 python3 -m benchmark.verify_results       # 离线核对归档和判定表
 ```
 
-真实项目部分使用 [12 个项目的脱敏归档](benchmark/results/README.md)。归档来自提交 `7f47b58` 的补跑，包含 AI 初判和 27 条未判定记录。离线校验无需下载第三方项目。
+[自建用例运行记录](benchmark/results/baseline.txt)包含完整对照表和误报、漏报清单。[真实项目实验](benchmark/results/README.md)采用 WebTaint `660dfb8` 的 12 份脱敏结果。判定表中的 27 条 Bandit 报警仍为“未判定”，其他标签尚未经过人工复核。
 
-修订版（`660dfb8`）的重扫命令为 `python3 benchmark/real.py`。12 个项目的报告位置、类别、文件数和函数数均与归档一致。
+本次重扫记录的命令为 `python3 benchmark/real.py`。仅核对已归档的数据时，运行上面的离线校验即可。
 
 ## 目录结构
 
