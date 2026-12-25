@@ -1,0 +1,32 @@
+name: WebTaint checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python3 -m unittest
+      - run: python3 -m benchmark.verify_results
+      - if: matrix.python == '3.13'
+        run: |
+          python3 -m pip install bandit==1.9.4
+          python3 benchmark/run.py
+      - if: matrix.python == '3.13'
+        run: |
+          python3 -m pip install .
+          cd "$RUNNER_TEMP"
+          webtaint --version
+          webtaint "$GITHUB_WORKSPACE/examples/demo_app" --format json > demo.json || test $? -eq 1
+          python3 -c 'import json; assert len(json.load(open("demo.json"))["findings"]) == 2'
