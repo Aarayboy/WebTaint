@@ -1,0 +1,197 @@
+# WebTaint 默认规则。用 --rules 加载自己的规则文件时，会在这些规则之上追加。
+#
+# 名字的写法：
+#   "os.system"     完整限定名，工具会先根据 import 语句还原别名
+#   "*.execute"     通配符，匹配任意对象上的 execute 方法
+#   "local:request" 名为 request 的局部变量或形参
+
+# ---------- 漏洞类别 ----------
+
+[kinds.sqli]
+title = "SQL 注入"
+cwe = "CWE-89"
+advice = "使用参数化查询，不要拼接 SQL 字符串"
+
+[kinds.cmdi]
+title = "命令注入"
+cwe = "CWE-78"
+advice = "用参数列表调用 subprocess 并去掉 shell=True，或用 shlex.quote 转义"
+
+[kinds.code]
+title = "代码或模板注入"
+cwe = "CWE-94"
+advice = "不要执行用户输入；模板内容保持固定，用户数据作为模板变量传入"
+
+[kinds.path]
+title = "路径穿越"
+cwe = "CWE-22"
+advice = "用 secure_filename 或 send_from_directory 处理文件名"
+
+[kinds.xss]
+title = "跨站脚本"
+cwe = "CWE-79"
+advice = "用模板渲染页面，或用 markupsafe.escape 转义"
+
+[kinds.deser]
+title = "不安全的反序列化"
+cwe = "CWE-502"
+advice = "改用 JSON；YAML 使用 yaml.safe_load"
+
+# ---------- 污点源：请求对象 × 属性 ----------
+
+[sources]
+request_objects = [
+    "flask.request", "quart.request", "bottle.request",
+    "request", "local:request", "local:self.request",
+]
+request_attributes = [
+    # Flask
+    "args", "form", "values", "json", "data", "cookies", "headers", "files",
+    "query_string", "url", "full_path", "get_json", "get_data",
+    # Django 和 Django REST framework
+    "GET", "POST", "COOKIES", "META", "FILES", "body", "query_params",
+    # aiohttp
+    "query", "match_info", "post", "text",
+]
+
+# ---------- 危险函数 ----------
+# args   需要检查的参数：数字是位置，字符串是关键字
+# when   仅当某参数取这些值时才危险
+# unless 当某参数取这些值时不危险
+# returns_taint  返回值是否仍带污点，默认否
+
+[[sinks]]
+kind = "sqli"
+names = ["*.execute", "*.executemany", "*.executescript"]
+args = [0, "sql", "query", "statement"]
+
+[[sinks]]
+kind = "sqli"
+names = ["*.raw", "sqlalchemy.text", "sqlalchemy.sql.text", "django.db.models.expressions.RawSQL"]
+args = [0, "raw_query", "text", "sql"]
+
+[[sinks]]
+kind = "cmdi"
+names = [
+    "os.system", "os.popen", "subprocess.getoutput", "subprocess.getstatusoutput",
+    "asyncio.create_subprocess_shell",
+]
+args = [0, "command", "cmd"]
+
+[[sinks]]
+kind = "cmdi"
+names = [
+    "subprocess.run", "subprocess.call", "subprocess.Popen",
+    "subprocess.check_output", "subprocess.check_call",
+]
+args = [0, "args"]
+when = { name = "shell", values = ["True"] }
+
+[[sinks]]
+kind = "code"
+names = [
+    "eval", "exec", "flask.render_template_string", "jinja2.Template", "*.from_string",
+    "importlib.import_module", "__import__",
+]
+args = [0, "source"]
+
+[[sinks]]
+kind = "path"
+names = [
+    "open", "io.open", "os.open", "os.remove", "os.unlink", "os.rmdir", "os.listdir",
+    "shutil.rmtree", "flask.send_file", "*.save",
+]
+args = [0, "file", "path", "path_or_file", "dst"]
+
+[[sinks]]
+kind = "xss"
+names = [
+    "markupsafe.Markup", "flask.Markup", "jinja2.Markup", "django.utils.safestring.mark_safe",
+]
+args = [0]
+
+[[sinks]]
+kind = "xss"
+names = ["django.http.HttpResponse"]
+args = [0, "content"]
+unless = { name = "content_type", pos = 1, values = ["application/json", "text/plain", "text/csv"] }
+
+[[sinks]]
+kind = "xss"
+names = ["aiohttp.web.Response"]
+args = ["text", "body"]
+when = { name = "content_type", values = ["text/html"] }
+
+[[sinks]]
+kind = "deser"
+names = [
+    "pickle.loads", "pickle.load", "cPickle.loads", "marshal.loads", "dill.loads",
+    "jsonpickle.decode", "yaml.unsafe_load",
+]
+args = [0]
+returns_taint = true
+
+[[sinks]]
+kind = "deser"
+names = ["yaml.load"]
+args = [0, "stream"]
+unless = { name = "Loader", pos = 1, values = ["yaml.SafeLoader", "yaml.CSafeLoader"] }
+returns_taint = true
+
+# ---------- 净化函数 ----------
+# kinds 是它能消除的漏洞类别，"*" 表示全部
+
+[[sanitizers]]
+kinds = ["*"]
+names = [
+    # 返回值是数字、布尔值或固定格式
+    "int", "float", "bool", "len", "isinstance", "hasattr", "hash", "id", "ord", "round", "abs",
+    "uuid.UUID", "decimal.Decimal", "datetime.datetime.strptime", "ipaddress.ip_address",
+    # 摘要和口令哈希
+    "hashlib.*", "hmac.*", "werkzeug.security.*",
+    "django.contrib.auth.hashers.make_password", "django.contrib.auth.hashers.check_password",
+    # ORM 查询：返回的是数据库对象，参数由框架绑定
+    "*.filter_by", "*.filter", "*.get_or_404", "*.first_or_404", "*.objects.*", "*.query.get",
+    "django.shortcuts.get_object_or_404", "*.session.get",
+]
+
+# request.args.get("page", 1, type=int)
+[[sanitizers]]
+kinds = ["*"]
+names = ["*.get", "*.getlist"]
+when = { name = "type", pos = 2, values = ["int", "float", "bool", "uuid.UUID"] }
+
+[[sanitizers]]
+kinds = ["cmdi"]
+names = ["shlex.quote", "pipes.quote"]
+
+[[sanitizers]]
+kinds = ["path"]
+names = ["werkzeug.utils.secure_filename", "os.path.basename", "flask.safe_join", "werkzeug.utils.safe_join"]
+
+[[sanitizers]]
+kinds = ["xss"]
+names = [
+    "html.escape", "cgi.escape", "markupsafe.escape", "flask.escape", "django.utils.html.escape",
+    "django.utils.html.format_html", "bleach.clean",
+    # 自动转义，或返回的不是 HTML
+    "flask.render_template", "django.shortcuts.render", "flask.jsonify", "flask.redirect",
+    "flask.url_for", "flask.send_file", "flask.send_from_directory", "urllib.parse.quote",
+]
+
+[[sanitizers]]
+kinds = ["xss"]
+names = ["flask.Response"]
+when = { name = "mimetype", values = ["application/json", "text/plain", "text/csv"] }
+
+# ---------- 其他 ----------
+
+[misc]
+# 条件判断为真时，可以认为变量已经安全的字符串方法
+guards = ["isdigit", "isdecimal", "isnumeric", "isalnum", "isalpha"]
+# 会把参数内容存进对象自身的方法
+mutators = ["append", "extend", "insert", "add", "update", "setdefault", "appendleft", "write"]
+# 不会返回的函数
+noreturn = ["flask.abort", "werkzeug.exceptions.abort", "sys.exit", "exit", "quit", "os._exit"]
+# 参数不含任意字符串的 Flask 路由转换器
+safe_converters = ["int", "float", "uuid"]

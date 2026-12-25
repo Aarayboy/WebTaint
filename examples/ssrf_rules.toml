@@ -1,0 +1,16 @@
+# 自定义规则示例：检测服务端请求伪造（SSRF）。
+# 用法：python -m webtaint <路径> --rules examples/ssrf_rules.toml
+
+[kinds.ssrf]
+title = "服务端请求伪造"
+cwe = "CWE-918"
+advice = "只允许访问白名单中的主机"
+
+[[sinks]]
+kind = "ssrf"
+names = [
+    "requests.get", "requests.post", "requests.put", "requests.request",
+    "urllib.request.urlopen", "httpx.get", "httpx.post",
+]
+args = [0, "url"]
+returns_taint = true
