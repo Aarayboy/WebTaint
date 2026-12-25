@@ -90,6 +90,8 @@ python3 -m benchmark.verify_results       # 离线核对归档和判定表
 
 真实项目部分使用 [12 个项目的脱敏归档](benchmark/results/README.md)。归档来自提交 `7f47b58` 的补跑，包含 AI 初判和 27 条未判定记录。离线校验无需下载第三方项目。
 
+修订版（`660dfb8`）的重扫命令为 `python3 benchmark/real.py`。12 个项目的报告位置、类别、文件数和函数数均与归档一致。
+
 ## 目录结构
 
 ```text
